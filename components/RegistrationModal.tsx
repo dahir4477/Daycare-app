@@ -34,8 +34,40 @@ export function RegistrationModal({ open, onClose }: RegistrationModalProps) {
     setLoading(true)
 
     try {
-      // TODO: Save to Supabase
-      console.log('Registration data:', formData)
+      const { createClient } = await import('@/lib/supabaseClient')
+      const supabase = createClient()
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser()
+
+      // Save to Supabase
+      const { data, error } = await supabase
+        .from('children')
+        .insert([
+          {
+            child_name: formData.childName,
+            date_of_birth: formData.dateOfBirth,
+            parent_name: formData.parentName,
+            parent_phone: formData.parentPhone,
+            parent_email: formData.parentEmail,
+            emergency_contact: formData.emergencyContact,
+            emergency_phone: formData.emergencyPhone,
+            allergies: formData.allergies || null,
+            medical_notes: formData.medicalNotes || null,
+            classroom: formData.classroom,
+            enrollment_date: formData.enrollmentDate,
+            status: 'active',
+            user_id: user?.id || null,
+          },
+        ])
+        .select()
+
+      if (error) {
+        console.error('Supabase error:', error)
+        throw error
+      }
+
+      console.log('Child registered successfully:', data)
       
       // Reset form
       setFormData({
@@ -53,10 +85,13 @@ export function RegistrationModal({ open, onClose }: RegistrationModalProps) {
       })
       
       onClose()
-      alert('Registration successful!')
-    } catch (error) {
+      alert('Registration successful! Child has been added.')
+      
+      // Reload the page to show new child
+      window.location.reload()
+    } catch (error: any) {
       console.error('Registration error:', error)
-      alert('Registration failed. Please try again.')
+      alert(`Registration failed: ${error.message || 'Please try again.'}`)
     } finally {
       setLoading(false)
     }
